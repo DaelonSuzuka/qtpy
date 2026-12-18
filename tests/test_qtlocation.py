@@ -1,11 +1,42 @@
 import pytest
 
-from qtpy import PYQT5, PYSIDE2
+from qtpy import (
+    PYQT5,
+    PYQT6,
+    PYSIDE2,
+    PYSIDE6,
+    QT_VERSION,
+    QtBindingMissingModuleError,
+    _parse_version,
+)
+from tests.utils import using_conda
 
 
 @pytest.mark.skipif(
-    not (PYQT5 or PYSIDE2),
-    reason="Only available in Qt5 bindings",
+    PYQT5
+    or PYSIDE2
+    or (
+        PYSIDE6
+        and _parse_version(QT_VERSION) < _parse_version("6.5")
+        and using_conda()
+    ),
+    reason="Only missing on PyQt6 and PySide6 < 6.5 on conda",
+)
+def test_qtlocation_missing():
+    with pytest.raises(QtBindingMissingModuleError):
+        from qtpy import QtLocation
+
+
+@pytest.mark.skipif(
+    PYQT6
+    or (
+        PYSIDE6
+        and (
+            not _parse_version(QT_VERSION) >= _parse_version("6.5")
+            or using_conda()
+        )
+    ),
+    reason="Only available in Qt5 bindings and PySide6 >= 6.5 on PyPI",
 )
 def test_qtlocation():
     """Test the qtpy.QtLocation namespace"""
